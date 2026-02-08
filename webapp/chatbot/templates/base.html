@@ -1,0 +1,122 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    
+    <!-- Primary Meta Tags -->
+    <meta name="title" content="MindLift – AI Mental Health Companion">
+    <meta name="description" content="MindLift is an AI-powered mental health chatbot providing empathetic support, mood tracking, crisis detection, therapeutic activities, and safe self-care guidance.">
+
+    <!-- SEO -->
+    <meta name="keywords" content="mental health chatbot, AI therapy assistant, mood tracking, anxiety support, depression help, RASA chatbot, AI mental health, MindLift">
+    <meta name="author" content="MindLift Development Team">
+    <meta name="robots" content="index, follow">
+
+    <!-- Open Graph / Facebook / WhatsApp / LinkedIn -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://mindlift-app.duckdns.org/">
+    <meta property="og:title" content="MindLift – Your AI Mental Health Companion">
+    <meta property="og:description" content="A compassionate AI mental health chatbot offering emotional support, sentiment analysis, crisis intervention, and guided self-care — privacy-first and safe by design.">
+    <meta property="og:image" content="https://https://mindlift-app.duckdns.org//static/images/mindlift-og.png">
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://mindlift-app.duckdns.org/">
+    <meta name="twitter:title" content="MindLift – AI Mental Health Companion">
+    <meta name="twitter:description" content="MindLift helps you manage stress, anxiety, and emotions using safe, ethical AI with mood tracking, activities, and crisis support.">
+    <meta name="twitter:image" content="https://https://mindlift-app.duckdns.org/static/images/mindlift-og.png">
+
+    <!-- Theme / Mobile -->
+    <meta name="theme-color" content="#5A9BD5">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="application-name" content="MindLift">
+    <meta name="apple-mobile-web-app-title" content="MindLift">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+    <!-- Ethical AI Declaration -->
+    <meta name="ai-purpose" content="Mental health support, emotional well-being, and self-care guidance">
+    <meta name="ai-safety" content="No diagnosis, crisis detection enabled, professional referrals supported">
+
+
+    <title>{% block title %}MindLift{% endblock %}</title>
+    
+    <!-- Favicon -->
+    <!-- <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧠</text></svg>">
+     -->
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    
+    <!-- AOS Animation -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Navigation Bar -->
+    {% block navbar %}{% endblock %}
+    
+    <!-- Messages/Alerts -->
+    {% if messages %}
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 9999;">
+        {% for message in messages %}
+        <div class="toast show" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header {% if message.tags == 'error' %}bg-danger text-white{% elif message.tags == 'success' %}bg-success text-white{% else %}bg-info text-white{% endif %}">
+                <i class="fas fa-bell me-2"></i>
+                <strong class="me-auto">MindLift</strong>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
+            </div>
+            <div class="toast-body">
+                {{ message }}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    
+    <!-- Main Content -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+    
+    <!-- Footer -->
+    {% block footer %}{% endblock %}
+    
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.js"></script>
+    <script>
+        AOS.init({
+            duration: 1000,
+            once: true,
+            offset: 100
+        });
+        
+        // Auto-hide toasts after 5 seconds
+        setTimeout(() => {
+            document.querySelectorAll('.toast').forEach(toast => {
+                toast.classList.remove('show');
+            });
+        }, 5000);
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

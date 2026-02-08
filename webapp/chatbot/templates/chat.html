@@ -1,0 +1,411 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<script>
+    // Ensure CSRF token is available globally
+    window.CSRF_TOKEN = '{{ csrf_token }}';
+</script>
+<div class="chat-page" data-session-id="{{ session_id }}">
+    <!-- Sidebar -->
+    <div class="chat-sidebar" id="chatSidebar">
+        
+        <div class="sidebar-header">
+            <a class="navbar-brand fw-bold" href="{% url 'chat' %}" style="font-size: 0;">
+                <span class="brand-text">Mind</span><span class="brand-text-accent">Lift</span>
+            </a>
+            <!-- Sidebar Toggle Button -->
+            <button class="sidebar-toggle-btn" id="sidebarToggleBtn" title="Toggle Sidebar">
+                <i class="fas fa-angles-left"></i>
+            </button>
+        </div>
+        
+        <div class="sidebar-user">
+            <div class="user-avatar">
+                <i class="fas fa-user"></i>
+            </div>
+            <div>
+                <h6 class="mb-0 fw-bold">{{ full_name }}</h6>
+                <small class="text-muted">@{{ username }}</small>
+            </div>
+        </div>
+        
+        <!-- New Conversation -->
+        <div class="px-3 py-2">
+            <button class="btn btn-primary w-100" id="newConversationBtn">
+                <i class="fas fa-plus me-2"></i>New Chat
+            </button>
+        </div>
+        
+        <!-- Chat History -->
+        <div class="sidebar-conversations" style="flex: 1; overflow-y: auto;">
+            <div class="d-flex justify-content-between align-items-center px-3 py-2">
+                <h6 class="small mb-0" style="color: #4a4a4a; font-weight: 600;">CHAT HISTORY</h6>
+                {% if all_conversations %}
+                <button class="btn btn-sm btn-link p-0" id="clearAllHistoryBtn" title="Clear all" style="color: #6b5847;">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+                {% endif %}
+            </div>
+            
+            {% for conv in all_conversations %}
+            <div class="conversation-item-wrapper {% if conv.session_id|stringformat:'s' == session_id %}active{% endif %}" 
+                 data-session-id="{{ conv.session_id }}">
+                <a href="?session_id={{ conv.session_id }}" class="conversation-item">
+                    <div class="conversation-icon">
+                        <i class="fas fa-comment-dots"></i>
+                    </div>
+                    <div class="conversation-details flex-grow-1">
+                        <div class="conversation-title">{{ conv.title }}</div>
+                        <div class="conversation-meta">
+                            <span class="conversation-time">{{ conv.last_message_at|timesince }} ago</span>
+                        </div>
+                    </div>
+                    <div class="conversation-actions">
+                        <button class="btn-icon-small" 
+                                data-session-id="{{ conv.session_id }}"
+                                onclick="event.preventDefault(); window.chatApp.deleteConversation('{{ conv.session_id }}');"
+                                title="Delete">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </a>
+            </div>
+            {% empty %}
+            <div class="empty-history text-center py-4 px-3">
+                <i class="fas fa-comments fa-2x text-muted mb-2"></i>
+                <p class="text-muted small mb-0">No chat history yet</p>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <!-- Menu -->
+        <div class="sidebar-menu">
+            <a href="{% url 'activities' %}" class="sidebar-item">
+                <i class="fas fa-dumbbell"></i>
+                <span>Activities</span>
+            </a>
+            <a href="{% url 'quotes' %}" class="sidebar-item">
+                <i class="fas fa-quote-right"></i>
+                <span>Quotes</span>
+            </a>
+            <a href="{% url 'assessment_progress' %}" class="sidebar-item">
+                <i class="fas fa-clipboard-check"></i>
+                <span>Assessments</span>
+            </a>
+            <a href="{% url 'reports' %}" class="sidebar-item">
+                <i class="fas fa-chart-line"></i>
+                <span>My Reports</span>
+            </a>
+            <a href="{% url 'doctor' %}" class="sidebar-item">
+                <i class="fas fa-user-md"></i>
+                <span>Doctor Consult</span>
+            </a>
+            <a href="{% url 'profile' %}" class="sidebar-item">
+                <i class="fas fa-cog"></i>
+                <span>Settings</span>
+            </a>
+        </div>
+        
+        <div class="sidebar-footer">
+            <a href="{% url 'logout' %}" class="btn btn-outline-danger w-100">
+                <i class="fas fa-sign-out-alt me-2"></i>Logout
+            </a>
+        </div>
+    </div>
+
+    <div class="chat-sidebar-overlay" id="chatSidebarOverlay" aria-hidden="true"></div>
+    
+    <!-- Floating Sidebar Open Button (visible when collapsed) -->
+    <button class="sidebar-open-btn" id="sidebarOpenBtn" title="Open Sidebar">
+        <i class="fas fa-bars"></i>
+    </button>
+    
+    <!-- Main Chat -->
+    <div class="chat-main">
+        <!-- Header -->
+        <div class="chat-header">
+            <div class="d-flex align-items-center">
+                <button class="btn btn-sm btn-light rounded-circle d-md-none me-2" id="mobileSidebarBtn" title="Menu">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div>
+                    <h5 class="mb-0 fw-bold" style="font-size: 0;">
+                        <span class="brand-text" style="font-size: 1.25rem;">Mind</span><span class="brand-text-accent" style="font-size: 1.25rem;">Lift</span>
+                    </h5>
+                    <small class="text-success">
+                        <i class="fas fa-circle" style="font-size: 8px;"></i> Online
+                    </small>
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-light rounded-circle" id="voiceBtn" 
+                        title="Voice Chat (Requires Internet Connection)" 
+                        data-bs-toggle="tooltip" 
+                        data-bs-placement="bottom">
+                    <i class="fas fa-microphone"></i>
+                </button>
+                <button class="btn btn-sm btn-light rounded-circle" id="clearChatBtn" title="Clear Chat">
+                    <i class="fas fa-trash"></i>
+                </button>
+                <button class="btn btn-sm btn-primary" id="generateReportBtn">
+                    <i class="fas fa-file-alt me-1"></i>Generate Report
+                </button>
+            </div>
+        </div>
+        
+        <!-- Messages -->
+        <div class="chat-messages" id="chatMessages">
+            {% if recent_messages %}
+                {% for msg in recent_messages %}
+                <div class="message {{ msg.sender }}-message">
+                    <div class="message-avatar">
+                        {% if msg.sender == 'user' %}
+                            <i class="fas fa-user"></i>
+                        {% else %}
+                            <img src="{% static 'images/Logo_1.png' %}" alt="MindLift" class="message-avatar-logo">
+                        {% endif %}
+                    </div>
+                    <div class="message-content">
+                        <div class="message-text">{{ msg.content }}</div>
+                        {% if msg.has_video and msg.video_url %}
+                        <div class="video-container" style="margin-top: 1rem;">
+                            <div class="video-wrapper">
+                                <iframe 
+                                    src="{{ msg.video_url }}?rel=0&modestbranding=1"
+                                    title="Mental Health Video"
+                                    frameborder="0" 
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                                    allowfullscreen
+                                    loading="lazy">
+                                </iframe>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+            <div class="welcome-message" data-aos="fade-up">
+                <div class="welcome-icon">
+                    <img src="{% static 'images/Logo_1.png' %}" alt="MindLift" class="welcome-logo">
+                </div>
+                <h4 class="fw-bold mb-2">Welcome to MindLift!</h4>
+                <p class="mb-4" style="color: #4a5568;">
+                    I'm here to listen and support you. Feel free to share what's on your mind.
+                </p>
+                <div class="quick-suggestions">
+                    <p class="small fw-bold mb-2">Quick suggestions:</p>
+                    <button class="suggestion-btn" onclick="sendQuickMessage('I feel anxious')">
+                        <i class="fas fa-comment-dots me-1"></i>I feel anxious
+                    </button>
+                    <button class="suggestion-btn" onclick="sendQuickMessage('I need someone to talk to')">
+                        <i class="fas fa-heart me-1"></i>I need someone to talk to
+                    </button>
+                    <button class="suggestion-btn" onclick="sendQuickMessage('Help me relax')">
+                        <i class="fas fa-spa me-1"></i>Help me relax
+                    </button>
+                    <button class="suggestion-btn" onclick="sendQuickMessage('I want to improve my mood')">
+                        <i class="fas fa-smile me-1"></i>Improve my mood
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Typing Indicator -->
+        <div class="typing-indicator" id="typingIndicator" style="display: none;">
+            <div class="message bot-message">
+                <div class="message-avatar">
+                    <img src="{% static 'images/Logo_1.png' %}" alt="MindLift" class="message-avatar-logo">
+                </div>
+                <div class="message-content">
+                    <div class="thinking-container">
+                        <span class="typing-text">Thinking</span>
+                        <div class="typing-dots">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Input -->
+        <div class="chat-input">
+            <div class="input-container">
+                <input type="text" 
+                       id="messageInput" 
+                       class="form-control" 
+                       placeholder="Type your message..."
+                       autocomplete="off">
+                <button class="btn btn-primary btn-send" id="sendBtn">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Video Container - Fixed Small Size */
+.video-container {
+    width: 100%;
+    max-width: min(100%, 420px);
+    border-radius: 12px;
+    overflow: hidden;
+    background: #000;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.video-wrapper {
+    position: relative;
+    padding-bottom: 56.25%;
+    height: 0;
+}
+
+.video-wrapper iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
+/* Chat History Styles */
+.conversation-item-wrapper {
+    margin: 0.25rem 0.5rem;
+    border-radius: 12px;
+    transition: all 0.3s ease;
+}
+
+.conversation-item-wrapper:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.conversation-item-wrapper.active {
+    background: rgba(99, 102, 241, 0.15);
+}
+
+.conversation-item {
+    display: flex;
+    align-items: center;
+    padding: 0.75rem;
+    gap: 0.75rem;
+    color: rgba(255, 255, 255, 0.9);
+    text-decoration: none;
+    border-radius: 12px;
+}
+
+.conversation-item:hover {
+    color: white;
+}
+
+.conversation-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: rgba(99, 102, 241, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #818cf8;
+    flex-shrink: 0;
+}
+
+.conversation-details {
+    min-width: 0;
+}
+
+.conversation-title {
+    font-weight: 500;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.conversation-meta {
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.5);
+}
+
+.conversation-actions {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.conversation-item-wrapper:hover .conversation-actions {
+    opacity: 1;
+}
+
+.btn-icon-small {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    border: none;
+    color: rgba(255, 255, 255, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-icon-small:hover {
+    background: rgba(239, 68, 68, 0.2);
+    color: #ef4444;
+}
+</style>
+
+<script src="{% static 'js/chat.js' %}"></script>
+
+<script>
+// Clear all history
+document.getElementById('clearAllHistoryBtn')?.addEventListener('click', async function() {
+    if (!confirm('Delete ALL chat history? This cannot be undone.')) {
+        return;
+    }
+    
+    try {
+        const conversations = document.querySelectorAll('.conversation-item-wrapper');
+        
+        for (const conv of conversations) {
+            const sessionId = conv.getAttribute('data-session-id');
+            
+            await fetch('/api/delete-conversation/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({ session_id: sessionId })
+            });
+        }
+        
+        window.location.href = '/chat/';
+        
+    } catch (error) {
+        console.error('Error:', error);
+    }
+});
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+</script>
+{% endblock %}
